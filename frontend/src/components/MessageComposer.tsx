@@ -2,9 +2,10 @@ import { useState } from "react";
 
 interface MessageComposerProps {
   onSend?: (content: string) => void;
+  disabled?: boolean;
 }
 
-function MessageComposer({ onSend }: MessageComposerProps) {
+function MessageComposer({ onSend, disabled = false }: MessageComposerProps) {
   const [value, setValue] = useState("");
 
   const handleSend = () => {
@@ -21,10 +22,11 @@ function MessageComposer({ onSend }: MessageComposerProps) {
         placeholder="Speak up..."
         value={value}
         onChange={(event) => setValue(event.target.value)}
+        disabled={disabled}
       />
       <div className="composer__actions">
         <span className="composer__hint">Shift + Enter for newline</span>
-        <button type="button" onClick={handleSend}>
+        <button type="button" onClick={handleSend} disabled={disabled}>
           Send
         </button>
       </div>
