@@ -29,13 +29,15 @@ function RoomPage() {
   const [pendingTopic, setPendingTopic] = useState("");
   const [pendingRoomId, setPendingRoomId] = useState("");
   const [senderId, setSenderId] = useState(() => `guest-${Math.floor(Math.random() * 10000)}`);
-  const [senderType, setSenderType] = useState("viewer");
+  const [senderType, setSenderType] = useState("admin");
   const [isBusy, setIsBusy] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const wsRef = useRef<WSClient | null>(null);
 
-  const apiBaseUrl = (import.meta.env.VITE_API_BASE as string | undefined) ?? "http://localhost:8080/api";
-  const wsBaseUrl = (import.meta.env.VITE_WS_URL as string | undefined) ?? "ws://localhost:8080/ws";
+  const apiBaseUrl = (import.meta.env.VITE_API_BASE as string | undefined) ?? "/api";
+  const wsBaseUrl =
+    (import.meta.env.VITE_WS_URL as string | undefined) ??
+    `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}/ws`;
   const apiKey = import.meta.env.VITE_API_KEY as string | undefined;
   const demoMode = new URLSearchParams(window.location.search).get("demo") === "1";
   const enableApi = !demoMode;

@@ -4,26 +4,65 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
+
+	"ahhhqqai/internal/config"
+	"ahhhqqai/internal/services"
+	"ahhhqqai/internal/storage"
+	httptransport "ahhhqqai/internal/transport/http"
+	wstransport "ahhhqqai/internal/transport/ws"
 )
 
 func main() {
-	addr := getenv("HTTP_ADDR", ":8080")
+	cfg := config.Load()
+	addr := cfg.HTTPAddr
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("ok"))
+	if err := ensureDBDir(cfg.DBPath); err != nil {
+		log.Fatalf("ensure db dir: %v", err)
+	}
+
+	db, err := storage.Open(cfg.DBPath)
+	if err != nil {
+		log.Fatalf("open db: %v", err)
+	}
+	defer func() {
+		if err := db.Close(); err != nil {
+			log.Printf("close db: %v", err)
+		}
+	}()
+
+	if err := storage.Migrate(db, cfg.MigrationsPath); err != nil {
+		log.Fatalf("migrate db: %v", err)
+	}
+
+	roomRepo := storage.NewRoomRepository(db)
+	messageRepo := storage.NewMessageRepository(db)
+
+	roomService := services.NewRoomService(roomRepo)
+	messageService := services.NewMessageService(roomRepo, messageRepo)
+	moderationService := services.NewModerationService(roomRepo)
+
+	hub := wstransport.NewHub()
+	go hub.Run()
+
+	router := httptransport.NewRouter(httptransport.RouterDeps{
+		Config:     cfg,
+		Rooms:      roomService,
+		Messages:   messageService,
+		Moderation: moderationService,
+		Hub:        hub,
 	})
 
 	log.Printf("server listening on %s", addr)
-	if err := http.ListenAndServe(addr, mux); err != nil {
+	if err := http.ListenAndServe(addr, router); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func getenv(key, fallback string) string {
-	if val := os.Getenv(key); val != "" {
-		return val
+func ensureDBDir(path string) error {
+	dir := filepath.Dir(path)
+	if dir == "." || dir == "" {
+		return nil
 	}
-	return fallback
+	return os.MkdirAll(dir, 0o755)
 }
