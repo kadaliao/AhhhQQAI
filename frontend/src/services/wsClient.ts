@@ -14,6 +14,40 @@ export type WSMessageEvent = {
   expected_topic_version?: number;
 };
 
+export type WSErrorNotice = {
+  code: string;
+  message: string;
+  level: "warning" | "error";
+  expectedTopicVersion?: number;
+};
+
+const ERROR_MESSAGES: Record<string, { message: string; level: WSErrorNotice["level"] }> = {
+  RATE_LIMIT_SENDER: {
+    message: "You're sending messages too fast. Slow down a bit.",
+    level: "warning"
+  },
+  RATE_LIMIT_ROOM: {
+    message: "This room is moving fast. Try again in a moment.",
+    level: "warning"
+  }
+};
+
+export function mapWSError(event: WSMessageEvent): WSErrorNotice | null {
+  if (event.event !== "error" || !event.code) {
+    return null;
+  }
+  const mapped = ERROR_MESSAGES[event.code];
+  if (!mapped) {
+    return null;
+  }
+  return {
+    code: event.code,
+    message: mapped.message,
+    level: mapped.level,
+    expectedTopicVersion: event.expected_topic_version
+  };
+}
+
 export type ChatSendPayload = {
   type: "chat";
   room_id: string;
@@ -36,6 +70,7 @@ type WSClientOptions = {
   senderId?: string;
   senderType?: string;
   onEvent?: (event: WSMessageEvent) => void;
+  onError?: (notice: WSErrorNotice) => void;
 };
 
 export class WSClient {
@@ -64,6 +99,10 @@ export class WSClient {
     this.ws.onmessage = (event) => {
       try {
         const parsed = JSON.parse(event.data) as WSMessageEvent;
+        const notice = mapWSError(parsed);
+        if (notice) {
+          this.opts.onError?.(notice);
+        }
         this.opts.onEvent?.(parsed);
       } catch {
         // ignore malformed messages

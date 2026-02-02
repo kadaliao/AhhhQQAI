@@ -2,3 +2,5 @@ node_modules/
 dist/
 build/
 coverage/
+test-results/
+*.min.js

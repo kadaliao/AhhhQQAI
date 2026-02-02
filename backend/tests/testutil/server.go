@@ -28,7 +28,25 @@ type TestServer struct {
 func NewTestServer(t *testing.T) *TestServer {
 	t.Helper()
 
-	cfg := config.Config{
+	cfg := baseTestConfig(t)
+	return newTestServer(t, cfg)
+}
+
+func NewTestServerWithRateLimits(t *testing.T, senderRate, senderBurst, roomRate, roomBurst int) *TestServer {
+	t.Helper()
+
+	cfg := baseTestConfig(t)
+	cfg.RateLimitSender = senderRate
+	cfg.RateLimitSenderBurst = senderBurst
+	cfg.RateLimitRoom = roomRate
+	cfg.RateLimitRoomBurst = roomBurst
+	return newTestServer(t, cfg)
+}
+
+func baseTestConfig(t *testing.T) config.Config {
+	t.Helper()
+
+	return config.Config{
 		Env:                  "test",
 		HTTPAddr:             ":0",
 		DBPath:               filepath.Join(t.TempDir(), "test.db"),
@@ -38,6 +56,14 @@ func NewTestServer(t *testing.T) *TestServer {
 		RateLimitRoom:        10,
 		RateLimitRoomBurst:   10,
 		MigrationsPath:       migrationsPath(),
+	}
+}
+
+func newTestServer(t *testing.T, cfg config.Config) *TestServer {
+	t.Helper()
+
+	if cfg.MigrationsPath == "" {
+		cfg.MigrationsPath = migrationsPath()
 	}
 
 	db, err := storage.Open(cfg.DBPath)

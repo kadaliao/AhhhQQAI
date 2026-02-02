@@ -7,6 +7,7 @@ import (
 
 	"ahhhqqai/internal/config"
 	"ahhhqqai/internal/domain"
+	"ahhhqqai/internal/ratelimit"
 	"ahhhqqai/internal/services"
 
 	"github.com/gorilla/websocket"
@@ -17,6 +18,8 @@ type ChatHandler struct {
 	rooms    *services.RoomService
 	messages *services.MessageService
 	cfg      config.Config
+	senders  *ratelimit.Limiter
+	roomsRL  *ratelimit.Limiter
 	upgrader websocket.Upgrader
 }
 
@@ -45,6 +48,8 @@ func NewChatHandler(hub *Hub, rooms *services.RoomService, messages *services.Me
 		rooms:    rooms,
 		messages: messages,
 		cfg:      cfg,
+		senders:  ratelimit.NewLimiter(domain.ScopeSender, cfg.RateLimitSender, cfg.RateLimitSenderBurst),
+		roomsRL:  ratelimit.NewLimiter(domain.ScopeRoom, cfg.RateLimitRoom, cfg.RateLimitRoomBurst),
 		upgrader: websocket.Upgrader{
 			CheckOrigin: func(*http.Request) bool { return true },
 		},
@@ -139,6 +144,13 @@ func (h *ChatHandler) handleMessage(r *http.Request, client *Client, senderID st
 		return &ProtocolError{Code: "TOPIC_VERSION_MISMATCH", ExpectedTopicVersion: &room.TopicVersion}
 	}
 
+	if err := h.senders.Allow(senderKey(client.roomID, senderID)); err != nil {
+		return &ProtocolError{Code: RateLimitCode(domain.ScopeSender)}
+	}
+	if err := h.roomsRL.Allow(client.roomID); err != nil {
+		return &ProtocolError{Code: RateLimitCode(domain.ScopeRoom)}
+	}
+
 	stored, err := h.messages.Append(r.Context(), client.roomID, senderID, role, msg.Content, msg.TopicVersion)
 	if err != nil {
 		switch e := err.(type) {
@@ -192,4 +204,8 @@ func parseRole(raw string) domain.ParticipantRole {
 	default:
 		return domain.RoleViewer
 	}
+}
+
+func senderKey(roomID, senderID string) string {
+	return roomID + ":" + senderID
 }

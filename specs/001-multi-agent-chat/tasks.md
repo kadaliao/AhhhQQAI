@@ -124,16 +124,16 @@ and integration/contract coverage as applicable.
 
 ### Tests for User Story 3 (REQUIRED) ⚠️
 
-- [ ] T042 [P] [US3] Unit tests for rate limiter in /Users/liaoxingyi/workspace/AhhhQQAI/backend/tests/unit/ratelimit_test.go
-- [ ] T043 [P] [US3] Integration test for rate-limit flow in /Users/liaoxingyi/workspace/AhhhQQAI/backend/tests/integration/ratelimit_flow_test.go
-- [ ] T044 [P] [US3] Load test script for broadcast latency in /Users/liaoxingyi/workspace/AhhhQQAI/backend/tests/perf/k6/broadcast_latency.js
+- [x] T042 [P] [US3] Unit tests for rate limiter in /Users/liaoxingyi/workspace/AhhhQQAI/backend/tests/unit/ratelimit_test.go
+- [x] T043 [P] [US3] Integration test for rate-limit flow in /Users/liaoxingyi/workspace/AhhhQQAI/backend/tests/integration/ratelimit_flow_test.go
+- [x] T044 [P] [US3] Load test script for broadcast latency in /Users/liaoxingyi/workspace/AhhhQQAI/backend/tests/perf/k6/broadcast_latency.js
 
 ### Implementation for User Story 3
 
-- [ ] T045 [P] [US3] Implement rate limiter module in /Users/liaoxingyi/workspace/AhhhQQAI/backend/internal/ratelimit/limiter.go
-- [ ] T046 [US3] Enforce rate limits in WS chat handler in /Users/liaoxingyi/workspace/AhhhQQAI/backend/internal/transport/ws/chat_handler.go
-- [ ] T047 [US3] Add rate limit error mapping in /Users/liaoxingyi/workspace/AhhhQQAI/backend/internal/transport/ws/errors.go
-- [ ] T048 [US3] Add UI handling for rate-limit errors in /Users/liaoxingyi/workspace/AhhhQQAI/frontend/src/components/Toast.tsx and /Users/liaoxingyi/workspace/AhhhQQAI/frontend/src/services/wsClient.ts
+- [x] T045 [P] [US3] Implement rate limiter module in /Users/liaoxingyi/workspace/AhhhQQAI/backend/internal/ratelimit/limiter.go
+- [x] T046 [US3] Enforce rate limits in WS chat handler in /Users/liaoxingyi/workspace/AhhhQQAI/backend/internal/transport/ws/chat_handler.go
+- [x] T047 [US3] Add rate limit error mapping in /Users/liaoxingyi/workspace/AhhhQQAI/backend/internal/transport/ws/errors.go
+- [x] T048 [US3] Add UI handling for rate-limit errors in /Users/liaoxingyi/workspace/AhhhQQAI/frontend/src/components/Toast.tsx and /Users/liaoxingyi/workspace/AhhhQQAI/frontend/src/services/wsClient.ts
 
 **Checkpoint**: All user stories fully functional and independently testable
 
