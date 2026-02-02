@@ -15,6 +15,7 @@ type Config struct {
 	RateLimitRoom        int
 	RateLimitRoomBurst   int
 	MigrationsPath       string
+	AgentSkillPath       string
 }
 
 func Load() Config {
@@ -28,6 +29,7 @@ func Load() Config {
 		RateLimitRoom:        getEnvInt("RATE_LIMIT_ROOM", 10),
 		RateLimitRoomBurst:   getEnvInt("RATE_LIMIT_ROOM_BURST", 10),
 		MigrationsPath:       getEnv("MIGRATIONS_PATH", "./internal/storage/migrations"),
+		AgentSkillPath:       getEnv("AGENT_SKILL_PATH", "../skills/agent-chat-connector.skill"),
 	}
 }
 

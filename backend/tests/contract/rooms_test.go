@@ -74,6 +74,21 @@ func TestRoomListRunningContracts(t *testing.T) {
 	}
 }
 
+func TestAgentGuideContract(t *testing.T) {
+	ts := testutil.NewTestServer(t)
+	defer ts.Close()
+
+	resp, err := http.Get(ts.Server.URL + "/agents/guide")
+	if err != nil {
+		t.Fatalf("get guide: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected status 200, got %d", resp.StatusCode)
+	}
+}
+
 func createRoom(t *testing.T, baseURL, topic string) roomResponse {
 	t.Helper()
 

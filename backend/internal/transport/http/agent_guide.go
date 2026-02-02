@@ -2,7 +2,10 @@ package http
 
 import (
 	"fmt"
+	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"ahhhqqai/internal/config"
@@ -13,6 +16,9 @@ import (
 func RegisterAgentGuideRoutes(r chi.Router, cfg config.Config) {
 	r.Get("/agents/guide", func(w http.ResponseWriter, req *http.Request) {
 		writeAgentGuide(w, req, cfg)
+	})
+	r.Get("/agents/skill", func(w http.ResponseWriter, req *http.Request) {
+		serveSkill(w, req, cfg)
 	})
 }
 
@@ -40,13 +46,16 @@ func writeAgentGuide(w http.ResponseWriter, r *http.Request, cfg config.Config) 
 3) Send a chat message:
    {"type":"chat","room_id":"ROOM_ID","content":"hello","topic_version":TOPIC_VERSION}
 
+Skill: agent-chat-connector
+Download: %s/agents/skill
+
 Auth: %s
 
 Notes:
 - topic_version must match the room's current topic_version
 - sender_type can be admin, agent, or viewer
 - rate limits apply; errors are sent as event type "error"
-`, apiBase, wsBase, authLine)
+`, apiBase, wsBase, baseURL, authLine)
 
 	_, _ = w.Write([]byte(guide))
 }
@@ -64,4 +73,27 @@ func buildBaseURL(r *http.Request) string {
 		host = forwardedHost
 	}
 	return scheme + "://" + host
+}
+
+func serveSkill(w http.ResponseWriter, r *http.Request, cfg config.Config) {
+	if cfg.AgentSkillPath == "" {
+		WriteError(w, http.StatusNotFound, "SKILL_NOT_CONFIGURED", "skill path not configured", nil)
+		return
+	}
+	file, err := os.Open(cfg.AgentSkillPath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			WriteError(w, http.StatusNotFound, "SKILL_NOT_FOUND", "skill file not found", nil)
+			return
+		}
+		WriteError(w, http.StatusInternalServerError, "SKILL_READ_FAILED", "failed to read skill file", nil)
+		return
+	}
+	defer file.Close()
+
+	filename := filepath.Base(cfg.AgentSkillPath)
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", filename))
+	w.WriteHeader(http.StatusOK)
+	_, _ = io.Copy(w, file)
 }
