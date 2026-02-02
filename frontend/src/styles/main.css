@@ -148,6 +148,26 @@ body {
   box-shadow: none;
 }
 
+.room-setup__agent-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.room-setup__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.85rem;
+  background: #ffffff;
+}
+
 .room-setup__rooms {
   list-style: none;
   padding: 0;

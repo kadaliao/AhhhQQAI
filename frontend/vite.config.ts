@@ -12,6 +12,10 @@ export default defineConfig({
       "/ws": {
         target: "http://localhost:8080",
         ws: true
+      },
+      "/agents": {
+        target: "http://localhost:8080",
+        changeOrigin: true
       }
     }
   },

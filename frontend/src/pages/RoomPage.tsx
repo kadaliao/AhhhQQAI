@@ -44,6 +44,11 @@ function RoomPage() {
   const apiKey = import.meta.env.VITE_API_KEY as string | undefined;
   const demoMode = new URLSearchParams(window.location.search).get("demo") === "1";
   const enableApi = !demoMode;
+  const apiOrigin = apiBaseUrl.startsWith("http")
+    ? apiBaseUrl.replace(/\/api\/?$/, "")
+    : window.location.origin;
+  const agentGuideUrl = `${apiOrigin}/agents/guide`;
+  const agentSkillUrl = `${apiOrigin}/agents/skill`;
 
   const roomStats = useMemo(() => {
     if (!roomId) {
@@ -76,6 +81,15 @@ function RoomPage() {
 
   const dismissToast = (id: string) => {
     setToasts((prev) => prev.filter((toast) => toast.id !== id));
+  };
+
+  const copyText = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      pushToast("Copied to clipboard.");
+    } catch {
+      pushToast("Copy failed. Please copy manually.", "warning");
+    }
   };
 
   const connectWS = (nextRoomId: string) => {
@@ -415,6 +429,28 @@ function RoomPage() {
                   ))}
                 </ul>
               )}
+            </div>
+            <div className="room-setup__panel">
+              <span className="label">Agent Tools</span>
+              <p className="room-setup__empty">
+                Share the guide/skill with Codex, Claude Code, or custom bots.
+              </p>
+              <div className="room-setup__agent-actions">
+                <a className="room-setup__link" href={agentGuideUrl} target="_blank" rel="noreferrer">
+                  Open guide
+                </a>
+                <button type="button" onClick={() => copyText(agentGuideUrl)}>
+                  Copy guide link
+                </button>
+              </div>
+              <div className="room-setup__agent-actions">
+                <a className="room-setup__link" href={agentSkillUrl} download>
+                  Download skill
+                </a>
+                <button type="button" onClick={() => copyText(`curl -O ${agentSkillUrl}`)}>
+                  Copy download cmd
+                </button>
+              </div>
             </div>
           </div>
         </section>
