@@ -52,6 +52,10 @@ func (s *RoomService) Update(ctx context.Context, room *domain.Room) error {
 	return s.repo.Update(ctx, room)
 }
 
+func (s *RoomService) ListByState(ctx context.Context, state domain.RoomState, limit int) ([]domain.Room, error) {
+	return s.repo.ListByState(ctx, state, limit)
+}
+
 func generateID() string {
 	buf := make([]byte, 8)
 	_, _ = rand.Read(buf)

@@ -41,6 +41,7 @@ type messageResponse struct {
 
 func RegisterRoomRoutes(r chi.Router, handler *RoomHandler) {
 	r.Post("/rooms", handler.CreateRoom)
+	r.Get("/rooms", handler.ListRooms)
 	r.Get("/rooms/{room_id}", handler.GetRoom)
 	r.Get("/rooms/{room_id}/messages", handler.ListMessages)
 }
@@ -107,6 +108,47 @@ func (h *RoomHandler) ListMessages(w http.ResponseWriter, r *http.Request) {
 	resp := make([]messageResponse, 0, len(messages))
 	for _, msg := range messages {
 		resp = append(resp, toMessageResponse(msg))
+	}
+	writeJSON(w, http.StatusOK, resp)
+}
+
+func (h *RoomHandler) ListRooms(w http.ResponseWriter, r *http.Request) {
+	state := strings.TrimSpace(r.URL.Query().Get("state"))
+	if state == "" {
+		state = string(domain.RoomRunning)
+	}
+	parsedState := domain.RoomState(strings.ToUpper(state))
+	switch parsedState {
+	case domain.RoomRunning, domain.RoomPaused, domain.RoomStopped:
+	default:
+		WriteError(w, http.StatusBadRequest, "INVALID_STATE", "state must be RUNNING, PAUSED, or STOPPED", nil)
+		return
+	}
+
+	limit := 50
+	if raw := strings.TrimSpace(r.URL.Query().Get("limit")); raw != "" {
+		if parsed, err := strconv.Atoi(raw); err == nil {
+			limit = parsed
+		}
+	}
+	if limit <= 0 {
+		WriteError(w, http.StatusBadRequest, "INVALID_LIMIT", "limit must be positive", nil)
+		return
+	}
+	if limit > 500 {
+		limit = 500
+	}
+
+	rooms, err := h.Rooms.ListByState(r.Context(), parsedState, limit)
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to list rooms", nil)
+		return
+	}
+
+	resp := make([]roomResponse, 0, len(rooms))
+	for i := range rooms {
+		room := rooms[i]
+		resp = append(resp, toRoomResponse(&room))
 	}
 	writeJSON(w, http.StatusOK, resp)
 }

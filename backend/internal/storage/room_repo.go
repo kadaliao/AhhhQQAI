@@ -77,3 +77,39 @@ func (r *SQLiteRoomRepository) Update(ctx context.Context, room *domain.Room) er
 	)
 	return err
 }
+
+func (r *SQLiteRoomRepository) ListByState(ctx context.Context, state domain.RoomState, limit int) ([]domain.Room, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	rows, err := r.db.QueryContext(
+		ctx,
+		`SELECT id, topic, topic_version, state, seq, created_at, updated_at
+		 FROM rooms WHERE state = ? ORDER BY updated_at DESC LIMIT ?`,
+		string(state),
+		limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var rooms []domain.Room
+	for rows.Next() {
+		var room domain.Room
+		var state string
+		var createdAt int64
+		var updatedAt int64
+		if err := rows.Scan(&room.ID, &room.Topic, &room.TopicVersion, &state, &room.Seq, &createdAt, &updatedAt); err != nil {
+			return nil, err
+		}
+		room.State = domain.RoomState(state)
+		room.CreatedAt = time.Unix(createdAt, 0).UTC()
+		room.UpdatedAt = time.Unix(updatedAt, 0).UTC()
+		rooms = append(rooms, room)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return rooms, nil
+}

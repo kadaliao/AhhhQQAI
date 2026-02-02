@@ -31,6 +31,7 @@ func NewRouter(deps RouterDeps) http.Handler {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	})
+	RegisterAgentGuideRoutes(r, deps.Config)
 
 	r.Route("/api", func(api chi.Router) {
 		api.Use(RequireAPIKey(deps.Config))

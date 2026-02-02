@@ -10,6 +10,7 @@ type RoomRepository interface {
 	Create(ctx context.Context, room *domain.Room) error
 	Get(ctx context.Context, roomID string) (*domain.Room, error)
 	Update(ctx context.Context, room *domain.Room) error
+	ListByState(ctx context.Context, state domain.RoomState, limit int) ([]domain.Room, error)
 }
 
 type MessageRepository interface {
