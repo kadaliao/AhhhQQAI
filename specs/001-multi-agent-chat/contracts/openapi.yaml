@@ -1,0 +1,227 @@
+openapi: 3.0.3
+info:
+  title: Multi-Agent Chat MVP API
+  version: 0.1.0
+  description: REST endpoints for room management and WebSocket entry.
+servers:
+  - url: /api
+security:
+  - ApiKeyAuth: []
+paths:
+  /rooms:
+    post:
+      summary: Create room
+      description: Admin creates a room and sets initial topic.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRoomRequest'
+      responses:
+        '201':
+          description: Room created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /rooms/{room_id}:
+    get:
+      summary: Get room state
+      parameters:
+        - name: room_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Room state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        '404':
+          description: Room not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /rooms/{room_id}/topic:
+    post:
+      summary: Update topic
+      description: Admin updates topic and increments version.
+      parameters:
+        - name: room_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTopicRequest'
+      responses:
+        '200':
+          description: Topic updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        '404':
+          description: Room not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /rooms/{room_id}/state:
+    post:
+      summary: Update room state
+      description: Admin pauses, resumes, or stops the room.
+      parameters:
+        - name: room_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStateRequest'
+      responses:
+        '200':
+          description: State updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        '404':
+          description: Room not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /rooms/{room_id}/messages:
+    get:
+      summary: Replay recent messages
+      description: Fetch recent messages for replay or debugging.
+      parameters:
+        - name: room_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+      responses:
+        '200':
+          description: Message list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+  /ws:
+    get:
+      summary: WebSocket connect
+      description: Upgrades to WebSocket for chat and control messages.
+      parameters:
+        - name: room_id
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '101':
+          description: Switching Protocols
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  schemas:
+    Room:
+      type: object
+      properties:
+        id:
+          type: string
+        topic:
+          type: string
+        topic_version:
+          type: integer
+        state:
+          type: string
+          enum: [RUNNING, PAUSED, STOPPED]
+        seq:
+          type: integer
+      required: [id, topic, topic_version, state, seq]
+    CreateRoomRequest:
+      type: object
+      properties:
+        topic:
+          type: string
+      required: [topic]
+    UpdateTopicRequest:
+      type: object
+      properties:
+        topic:
+          type: string
+      required: [topic]
+    UpdateStateRequest:
+      type: object
+      properties:
+        action:
+          type: string
+          enum: [pause, resume, stop]
+      required: [action]
+    Message:
+      type: object
+      properties:
+        room_id:
+          type: string
+        seq:
+          type: integer
+        sender_id:
+          type: string
+        sender_type:
+          type: string
+          enum: [admin, viewer, agent]
+        content:
+          type: string
+        topic_version:
+          type: integer
+        ts:
+          type: integer
+      required: [room_id, seq, sender_id, sender_type, content, topic_version, ts]
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        expected_topic_version:
+          type: integer
+      required: [code, message]

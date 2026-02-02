@@ -1,0 +1,29 @@
+# Universal
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+*.log
+.vscode/
+.idea/
+
+# Env files
+.env
+.env.*
+
+# Go
+*.exe
+*.test
+*.out
+vendor/
+
+# Node/Frontend
+node_modules/
+dist/
+build/
+coverage/
+frontend/test-results/
+
+# Local data
+/data/
+*.db
