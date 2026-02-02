@@ -18,6 +18,8 @@ export type MessageResponse = {
   ts: number;
 };
 
+export type RoomStateFilter = "RUNNING" | "PAUSED" | "STOPPED";
+
 async function post<T>(url: string, payload: Record<string, unknown>, apiKey?: string): Promise<T> {
   const resp = await fetch(url, {
     method: "POST",
@@ -54,6 +56,14 @@ export function createRoom(baseUrl: string, topic: string, apiKey?: string) {
 
 export function getRoom(baseUrl: string, roomId: string, apiKey?: string) {
   return get<RoomResponse>(`${baseUrl}/rooms/${roomId}`, apiKey);
+}
+
+export function listRooms(baseUrl: string, state: RoomStateFilter = "RUNNING", limit = 50, apiKey?: string) {
+  const params = new URLSearchParams({
+    state,
+    limit: String(limit)
+  });
+  return get<RoomResponse[]>(`${baseUrl}/rooms?${params.toString()}`, apiKey);
 }
 
 export function listMessages(baseUrl: string, roomId: string, limit = 100, apiKey?: string) {

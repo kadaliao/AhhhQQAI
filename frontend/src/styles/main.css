@@ -130,6 +130,55 @@ body {
   box-shadow: 0 10px 24px rgba(255, 122, 89, 0.28);
 }
 
+.room-setup__panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.room-setup__panel--rooms {
+  grid-column: 1 / -1;
+}
+
+.room-setup__panel--rooms button {
+  background: #ffffff;
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.room-setup__rooms {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.room-setup__room {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  background: #ffffff;
+}
+
+.room-setup__room-id {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.room-setup__empty {
+  margin: 0;
+  color: var(--muted);
+}
+
 .room-setup__panel button:disabled {
   opacity: 0.6;
   cursor: not-allowed;

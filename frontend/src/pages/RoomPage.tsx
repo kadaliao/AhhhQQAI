@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import RoomLayout from "../components/RoomLayout";
 import RoomHeader from "../components/RoomHeader";
 import MessageList, { ChatMessage } from "../components/MessageList";
@@ -10,10 +10,12 @@ import {
   createRoom,
   getRoom,
   listMessages,
+  listRooms,
   updateState,
   updateTopic,
   type MessageResponse,
-  type RoomResponse
+  type RoomResponse,
+  type RoomStateFilter
 } from "../services/apiClient";
 import { WSClient, type WSMessageEvent } from "../services/wsClient";
 
@@ -31,6 +33,7 @@ function RoomPage() {
   const [senderId, setSenderId] = useState(() => `guest-${Math.floor(Math.random() * 10000)}`);
   const [senderType, setSenderType] = useState("admin");
   const [isBusy, setIsBusy] = useState(false);
+  const [runningRooms, setRunningRooms] = useState<RoomResponse[]>([]);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const wsRef = useRef<WSClient | null>(null);
 
@@ -153,6 +156,57 @@ function RoomPage() {
     connectWS(room.id);
   };
 
+  const loadRooms = useCallback(
+    async (state: RoomStateFilter = "RUNNING") => {
+      if (!enableApi) {
+        setRunningRooms([]);
+        return;
+      }
+      try {
+        const rooms = await listRooms(apiBaseUrl, state, 50, apiKey);
+        setRunningRooms(rooms);
+      } catch {
+        pushToast("Failed to load running rooms.", "warning");
+      }
+    },
+    [apiBaseUrl, apiKey, enableApi]
+  );
+
+  useEffect(() => {
+    if (!roomId) {
+      void loadRooms();
+    }
+  }, [loadRooms, roomId]);
+
+  const joinRoomById = async (nextRoomId: string) => {
+    if (!nextRoomId.trim()) {
+      pushToast("Please provide a room ID.", "warning");
+      return;
+    }
+    setIsBusy(true);
+    try {
+      if (!enableApi) {
+        const demoRoom: RoomResponse = {
+          id: nextRoomId.trim(),
+          topic: "Demo topic",
+          topic_version: 1,
+          state: "RUNNING",
+          seq: 0
+        };
+        enterRoom(demoRoom);
+        return;
+      }
+      const room = await getRoom(apiBaseUrl, nextRoomId.trim(), apiKey);
+      enterRoom(room);
+      const history = await listMessages(apiBaseUrl, room.id, 100, apiKey);
+      hydrateMessages(history);
+    } catch (err) {
+      pushToast("Failed to join room. Check the room ID.", "error");
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
   const handleCreateRoom = async (event: FormEvent) => {
     event.preventDefault();
     if (!pendingTopic.trim()) {
@@ -185,34 +239,9 @@ function RoomPage() {
 
   const handleJoinRoom = async (event: FormEvent) => {
     event.preventDefault();
-    if (!pendingRoomId.trim()) {
-      pushToast("Please provide a room ID.", "warning");
-      return;
-    }
-    setIsBusy(true);
-    try {
-      if (!enableApi) {
-        const demoRoom: RoomResponse = {
-          id: pendingRoomId.trim(),
-          topic: "Demo topic",
-          topic_version: 1,
-          state: "RUNNING",
-          seq: 0
-        };
-        enterRoom(demoRoom);
-        setPendingRoomId("");
-        return;
-      }
-      const room = await getRoom(apiBaseUrl, pendingRoomId.trim(), apiKey);
-      enterRoom(room);
-      const history = await listMessages(apiBaseUrl, room.id, 100, apiKey);
-      hydrateMessages(history);
-      setPendingRoomId("");
-    } catch (err) {
-      pushToast("Failed to join room. Check the room ID.", "error");
-    } finally {
-      setIsBusy(false);
-    }
+    const targetId = pendingRoomId.trim();
+    setPendingRoomId("");
+    await joinRoomById(targetId);
   };
 
   const handleSend = (content: string) => {
@@ -356,6 +385,37 @@ function RoomPage() {
                 Join room
               </button>
             </form>
+            <div className="room-setup__panel room-setup__panel--rooms">
+              <div className="room-setup__panel-header">
+                <span className="label">Running Rooms</span>
+                <button type="button" onClick={() => loadRooms()} disabled={!enableApi || isBusy}>
+                  Refresh
+                </button>
+              </div>
+              {!enableApi ? (
+                <p className="room-setup__empty">Demo mode: running rooms unavailable.</p>
+              ) : runningRooms.length === 0 ? (
+                <p className="room-setup__empty">No running rooms yet.</p>
+              ) : (
+                <ul className="room-setup__rooms">
+                  {runningRooms.map((room) => (
+                    <li key={room.id} className="room-setup__room">
+                      <div>
+                        <strong>{room.topic}</strong>
+                        <span className="room-setup__room-id">{room.id}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => joinRoomById(room.id)}
+                        disabled={isBusy}
+                      >
+                        Join
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
         </section>
       ) : (
