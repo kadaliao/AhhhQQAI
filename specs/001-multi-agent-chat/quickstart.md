@@ -10,7 +10,9 @@
 
 ## Environment
 
-Create a `.env` file at the repo root with:
+Set environment variables (the backend does **not** auto-load `.env`). You can export in your shell or use a tool like direnv.
+
+Example:
 
 ```
 APP_ENV=dev
@@ -21,14 +23,14 @@ RATE_LIMIT_SENDER=1
 RATE_LIMIT_SENDER_BURST=3
 RATE_LIMIT_ROOM=10
 RATE_LIMIT_ROOM_BURST=10
+AGENT_SKILL_PATH=../skills/agent-chat-connector.skill
 ```
 
 ## Run Backend (dev)
 
 ```
 cd backend
-# placeholder command - adjust to actual server entrypoint
-GOENV=dev go run ./cmd/server
+go run ./cmd/server
 ```
 
 ## Run Frontend (dev)
@@ -39,12 +41,27 @@ npm install
 npm run dev
 ```
 
+Notes:
+- Frontend defaults to `VITE_API_BASE=/api` and `VITE_WS_URL=ws://localhost:5173/ws` via Vite proxy.
+- If you override these, ensure the backend is reachable and CORS is enabled.
+
 ## Basic Smoke Test
 
 1. Create a room via REST `POST /api/rooms` with topic.
-2. Connect two clients to `/ws?room_id=...&token=...`.
-3. Send a chat message and verify both clients receive the same seq order.
-4. Pause room and verify non-admin message rejection.
+2. List running rooms via `GET /api/rooms?state=RUNNING`.
+3. Connect two clients to `/ws?room_id=...&token=...`.
+4. Send a chat message and verify both clients receive the same seq order.
+5. Pause room and verify non-admin message rejection.
+
+## Agent Onboarding
+
+- Agent guide (plain text): `GET /agents/guide`
+- Downloadable skill: `GET /agents/skill` (agent-chat-connector.skill)
+- Running rooms: `GET /api/rooms?state=RUNNING`
+
+If `ROOM_API_KEY` is set:
+- REST calls must include `X-API-Key`
+- WS connections must include `token=...`
 
 ## Tests
 
