@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"sync"
 	"time"
 
 	"ahhhqqai/internal/domain"
@@ -24,6 +25,8 @@ func (e *TopicMismatchError) Error() string {
 type MessageService struct {
 	roomRepo    storage.RoomRepository
 	messageRepo storage.MessageRepository
+	locks       sync.Map
+	fallbackMu  sync.Mutex
 }
 
 func NewMessageService(roomRepo storage.RoomRepository, messageRepo storage.MessageRepository) *MessageService {
@@ -31,6 +34,10 @@ func NewMessageService(roomRepo storage.RoomRepository, messageRepo storage.Mess
 }
 
 func (s *MessageService) Append(ctx context.Context, roomID, senderID string, senderRole domain.ParticipantRole, content string, topicVersion int) (*domain.Message, error) {
+	mu := s.roomMutex(roomID)
+	mu.Lock()
+	defer mu.Unlock()
+
 	room, err := s.roomRepo.Get(ctx, roomID)
 	if err != nil {
 		return nil, err
@@ -74,4 +81,16 @@ func (s *MessageService) ListRecent(ctx context.Context, roomID string, limit in
 		return nil, ErrRoomNotFound
 	}
 	return s.messageRepo.ListRecent(ctx, roomID, limit)
+}
+
+func (s *MessageService) roomMutex(roomID string) *sync.Mutex {
+	if roomID == "" {
+		return &s.fallbackMu
+	}
+	if existing, ok := s.locks.Load(roomID); ok {
+		return existing.(*sync.Mutex)
+	}
+	created := &sync.Mutex{}
+	actual, _ := s.locks.LoadOrStore(roomID, created)
+	return actual.(*sync.Mutex)
 }

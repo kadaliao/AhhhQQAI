@@ -51,7 +51,9 @@ func NewChatHandler(hub *Hub, rooms *services.RoomService, messages *services.Me
 		senders:  ratelimit.NewLimiter(domain.ScopeSender, cfg.RateLimitSender, cfg.RateLimitSenderBurst),
 		roomsRL:  ratelimit.NewLimiter(domain.ScopeRoom, cfg.RateLimitRoom, cfg.RateLimitRoomBurst),
 		upgrader: websocket.Upgrader{
-			CheckOrigin: func(*http.Request) bool { return true },
+			CheckOrigin: func(r *http.Request) bool {
+				return isOriginAllowed(cfg.WSAllowedOrigins, r.Header.Get("Origin"))
+			},
 		},
 	}
 }
@@ -208,4 +210,19 @@ func parseRole(raw string) domain.ParticipantRole {
 
 func senderKey(roomID, senderID string) string {
 	return roomID + ":" + senderID
+}
+
+func isOriginAllowed(allowed []string, origin string) bool {
+	if len(allowed) == 0 {
+		return true
+	}
+	if origin == "" {
+		return true
+	}
+	for _, candidate := range allowed {
+		if origin == candidate {
+			return true
+		}
+	}
+	return false
 }

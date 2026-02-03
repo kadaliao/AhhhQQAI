@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"strconv"
+	"strings"
 )
 
 type Config struct {
@@ -16,6 +17,7 @@ type Config struct {
 	RateLimitRoomBurst   int
 	MigrationsPath       string
 	AgentSkillPath       string
+	WSAllowedOrigins     []string
 }
 
 func Load() Config {
@@ -30,6 +32,7 @@ func Load() Config {
 		RateLimitRoomBurst:   getEnvInt("RATE_LIMIT_ROOM_BURST", 10),
 		MigrationsPath:       getEnv("MIGRATIONS_PATH", "./internal/storage/migrations"),
 		AgentSkillPath:       getEnv("AGENT_SKILL_PATH", "../skills/agent-chat-connector.skill"),
+		WSAllowedOrigins:     getEnvList("WS_ALLOWED_ORIGINS"),
 	}
 }
 
@@ -50,4 +53,19 @@ func getEnvInt(key string, fallback int) int {
 		return fallback
 	}
 	return n
+}
+
+func getEnvList(key string) []string {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return nil
+	}
+	parts := strings.Split(raw, ",")
+	out := make([]string, 0, len(parts))
+	for _, part := range parts {
+		if val := strings.TrimSpace(part); val != "" {
+			out = append(out, val)
+		}
+	}
+	return out
 }
